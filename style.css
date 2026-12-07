@@ -1,0 +1,444 @@
+@import url('https://googleapis.com');
+
+:root {
+  /* الوضع الليلي (رمادي داكن مع وردي وأخضر) */
+  --bg: #1e2022;
+  --sidebar-bg: #25282c;
+  --card-bg: #2b2f33;
+  --text: #f0f2f5;
+  --text-muted: #adb5bd;
+  --border: #3d4247;
+  --btn-bg: #34383d;
+  --code-bg: #181a1c;
+  --code-text: #e9ecef;
+  --task-bg: #232629;
+  --notebook-bg: #272a2e;
+  --primary: #d63384;       /* وردي أنيق */
+  --primary-hover: #b8286f;
+  --secondary: #10b981;     /* أخضر زمردي */
+  --secondary-hover: #059669;
+}
+
+body.light-mode {
+  /* الوضع النهاري (رمادي فاتح ناعم مع وردي وأخضر) */
+  --bg: #eef0f3;
+  --sidebar-bg: #f8f9fa;
+  --card-bg: #ffffff;
+  --text: #2b2f33;
+  --text-muted: #6c757d;
+  --border: #d1d5db;
+  --btn-bg: #e5e7eb;
+  --code-bg: #f3f4f6;
+  --code-text: #1f2937;
+  --task-bg: #f8f9fa;
+  --notebook-bg: #fdf2f8;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Cairo', sans-serif;
+  font-size: 18px;
+  line-height: 1.8;
+  background: var(--bg);
+  color: var(--text);
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+  transition: background 0.2s, color 0.2s;
+}
+
+/* الشريط العلوي */
+.topbar {
+  background: var(--sidebar-bg);
+  border-bottom: 2px solid var(--border);
+  padding: 12px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  z-index: 10;
+}
+
+.topbar-right, .controls {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.app-title {
+  font-size: 21px;
+  font-weight: 800;
+  color: var(--primary);
+  margin: 0;
+}
+
+.toggle-btn, .btn {
+  background: var(--btn-bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  padding: 8px 18px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-family: 'Cairo', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: 0.2s;
+}
+
+.toggle-btn:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+/* الحاوية والقائمة الجانبية */
+.layout {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+.sidebar {
+  width: 320px;
+  background: var(--sidebar-bg);
+  border-left: 1px solid var(--border);
+  padding: 18px;
+  overflow-y: auto;
+  transition: margin-right 0.3s ease;
+}
+
+.sidebar.hidden {
+  margin-right: -320px;
+}
+
+.semester-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.sem-tab {
+  background: var(--btn-bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  padding: 10px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-family: 'Cairo', sans-serif;
+  font-weight: 700;
+  font-size: 15px;
+  text-align: center;
+}
+
+.sem-tab.active {
+  background: var(--primary);
+  color: #ffffff;
+  border-color: var(--primary);
+}
+
+.lesson-btn {
+  width: 100%;
+  text-align: right;
+  background: var(--btn-bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  padding: 12px 15px;
+  margin-bottom: 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-family: 'Cairo', sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  transition: 0.2s;
+}
+
+.lesson-btn:hover {
+  border-color: var(--primary);
+}
+
+.lesson-btn.active {
+  background: var(--primary);
+  color: #ffffff;
+  border-color: var(--primary);
+}
+
+/* المحتوى الرئيسي */
+.main-content {
+  flex: 1;
+  padding: 25px;
+  overflow-y: auto;
+}
+
+.container-inner {
+  max-width: 1150px;
+  margin: auto;
+}
+
+.lesson-header-title {
+  margin: 0 0 18px;
+  font-size: 25px;
+  font-weight: 800;
+  color: var(--primary);
+}
+
+/* شريط تقسيم الدرس إلى 4 أجزاء */
+.part-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.part-btn {
+  background: var(--card-bg);
+  color: var(--text);
+  border: 2px solid var(--border);
+  padding: 12px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-family: 'Cairo', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  transition: 0.2s;
+  text-align: center;
+}
+
+.part-btn:hover {
+  border-color: var(--secondary);
+}
+
+.part-btn.active {
+  background: var(--secondary);
+  color: #ffffff;
+  border-color: var(--secondary);
+}
+
+.part-section {
+  display: none;
+}
+
+.part-section.active {
+  display: block;
+}
+
+/* البطاقات */
+.card {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 28px;
+  margin-bottom: 20px;
+}
+
+.card h3 {
+  margin-top: 0;
+  color: var(--secondary);
+  font-size: 20px;
+}
+
+/* صندوق الكراس */
+.notebook-box {
+  background: var(--notebook-bg);
+  border: 1px solid var(--primary);
+  border-right: 6px solid var(--primary);
+  padding: 18px 22px;
+  border-radius: 8px;
+  margin: 18px 0;
+}
+
+.notebook-box h4 {
+  margin: 0 0 10px;
+  color: var(--primary);
+  font-size: 19px;
+}
+
+/* شبكة الأكواد */
+.code-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  direction: ltr;
+}
+
+.code-box {
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 18px;
+  overflow-x: auto;
+}
+
+.code-box h4 {
+  margin: 0 0 12px;
+  color: var(--secondary);
+  font-size: 16px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 8px;
+  font-family: sans-serif;
+}
+
+pre {
+  margin: 0;
+  font-family: 'Consolas', 'Courier New', monospace;
+  font-size: 16px;
+  color: var(--code-text);
+  line-height: 1.6;
+}
+
+/* QCM */
+.qcm-item {
+  background: var(--task-bg);
+  border: 1px solid var(--border);
+  padding: 18px;
+  border-radius: 8px;
+  margin-bottom: 16px;
+}
+
+.qcm-question {
+  font-weight: 700;
+  margin-bottom: 12px;
+  font-size: 18px;
+}
+
+.qcm-option {
+  display: block;
+  padding: 10px 15px;
+  margin: 8px 0;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 17px;
+}
+
+.qcm-option.correct {
+  background: rgba(16, 185, 129, 0.2);
+  border-color: var(--secondary);
+  color: var(--secondary);
+  font-weight: 700;
+}
+
+.qcm-option.wrong {
+  background: rgba(214, 51, 132, 0.2);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+/* التمارين والمشاريع والأزرار */
+.task-box {
+  background: var(--task-bg);
+  border-right: 5px solid var(--primary);
+  padding: 18px;
+  border-radius: 6px;
+  margin-bottom: 18px;
+}
+
+.project-box {
+  background: var(--task-bg);
+  border-right: 5px solid var(--secondary);
+  padding: 18px;
+  border-radius: 6px;
+  margin-bottom: 22px;
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: #ffffff;
+  border: none;
+}
+
+.btn-primary:hover {
+  background: var(--primary-hover);
+}
+
+.btn-success {
+  background: var(--secondary);
+  color: #ffffff;
+  border: none;
+  padding: 12px 24px;
+  font-size: 17px;
+}
+
+.btn-success:hover {
+  background: var(--secondary-hover);
+}
+
+/* نافذة المحرر */
+.workspace {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 18px;
+  padding: 18px;
+  flex: 1;
+  overflow: hidden;
+}
+
+.editor-panel {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  padding: 18px;
+}
+
+.editor-panel h3 {
+  margin: 0 0 12px;
+  font-size: 18px;
+  color: var(--primary);
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 8px;
+}
+
+textarea.code-editor {
+  flex: 1;
+  width: 100%;
+  background: var(--code-bg);
+  color: var(--code-text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 16px;
+  font-family: 'Consolas', monospace;
+  font-size: 17px;
+  line-height: 1.6;
+  direction: ltr;
+  resize: none;
+}
+
+.console-output {
+  flex: 1;
+  background: #121416;
+  color: #10b981;
+  padding: 16px;
+  border-radius: 6px;
+  font-family: 'Consolas', monospace;
+  font-size: 16px;
+  direction: ltr;
+  white-space: pre-wrap;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+}
+
+@media (max-width: 900px) {
+  .part-tabs {
+    grid-template-columns: 1fr 1fr;
+  }
+  .code-grid, .workspace {
+    grid-template-columns: 1fr;
+  }
+  .sidebar {
+    position: fixed;
+    top: 62px;
+    bottom: 0;
+    right: 0;
+    z-index: 20;
+  }
+}

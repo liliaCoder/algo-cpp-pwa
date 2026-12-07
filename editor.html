@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>محرر ومترجم C++ التفاعلي</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header class="topbar">
+    <h2 class="app-title" id="lessonTitle">محرر ومترجم لغة C++</h2>
+    <div class="controls">
+      <button class="btn btn-success" onclick="executeCpp()">▶ تشغيل الكود (Run)</button>
+      <button class="toggle-btn" onclick="toggleTheme()" id="themeBtn"> وضع نهاري</button>
+      <a href="index.html" class="btn btn-primary">🔙 العودة للدرس</a>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <div class="editor-panel">
+      <h3>اكتب الكود هنا (C++ Source Code):</h3>
+      <textarea class="code-editor" id="cppEditor" spellcheck="false"></textarea>
+    </div>
+    <div class="editor-panel">
+      <h3>شاشة المخرجات (Console Output):</h3>
+      <div class="console-output" id="outputConsole">Ready to compile...</div>
+    </div>
+  </div>
+
+  <script>
+    if (localStorage.getItem('theme') === 'light') {
+      document.body.classList.add('light-mode');
+      document.getElementById('themeBtn').innerText = " وضع ليلي";
+    }
+
+    function toggleTheme() {
+      document.body.classList.toggle('light-mode');
+      const isLight = document.body.classList.contains('light-mode');
+      localStorage.setItem('theme', isLight ? 'light' : 'dark');
+      document.getElementById('themeBtn').innerText = isLight ? " وضع ليلي" : " وضع نهاري";
+    }
+
+    const savedCode = localStorage.getItem('activeCppCode');
+    const savedTitle = localStorage.getItem('activeLessonTitle');
+    
+    if (savedTitle) document.getElementById('lessonTitle').innerText = "تطبيق: " + savedTitle;
+    document.getElementById('cppEditor').value = savedCode || `#include <iostream>\nusing namespace std;\n\nint main() {\n    cout << "Hello World!";\n    return 0;\n}`;
+    async function executeCpp() {
+      const code = document.getElementById('cppEditor').value;
+      const consoleDiv = document.getElementById('outputConsole');
+      consoleDiv.innerText = "Compiling and running...";
+
+      try {
+        const res = await fetch('https://emkc.org', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            language: 'cpp',
+            version: '10.2.0',
+            files: [{ content: code }]
+          })
+        });
+        const data = await res.json();
+        consoleDiv.innerText = data.run.output || data.run.stderr || "Executed successfully (No output).";
+      } catch (err) {
+        consoleDiv.innerText = "Error: تأكد من اتصالك بالإنترنت لترجمة الكود.";
+      }
+    }
+
+  </script>
+</body>
+</html>
+

@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>منصة الخوارزميات - تقني برمجة</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css">
+  <meta name="theme-color" content="#0d6efd">
+  <style>
+    .editor-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+      z-index: 1000;
+      padding: 15px;
+      justify-content: center;
+      align-items: center;
+    }
+    .editor-modal.open {
+      display: flex;
+    }
+    .modal-box {
+      background: var(--bg);
+      border: 2px solid var(--primary);
+      border-radius: 12px;
+      width: 96vw;
+      height: 92vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+    }
+    .btn-danger {
+      background: #dc3545;
+      color: #fff;
+      border: none;
+    }
+    .btn-danger:hover {
+      background: #bb2d3b;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="topbar">
+    <div class="topbar-right">
+      <button class="toggle-btn" onclick="toggleSidebar()">☰ القائمة</button>
+      <h1 class="app-title">منصة الخوارزميات ولغة C++</h1>
+    </div>
+    <button class="toggle-btn" onclick="toggleTheme()" id="themeBtn">☀️ وضع نهاري</button>
+  </div>
+
+  <div class="layout">
+    <div class="sidebar" id="sidebar">
+      <div class="semester-tabs">
+        <button class="sem-tab active" onclick="selectSemester(0, this)">الفصل الأول (MQ1)</button>
+        <button class="sem-tab" onclick="selectSemester(1, this)">الفصل الثاني (MQ2)</button>
+      </div>
+      <div id="lessonsList"></div>
+    </div>
+
+    <div class="main-content">
+      <div class="container-inner" id="lessonContainer"></div>
+    </div>
+  </div>
+
+  <div class="editor-modal" id="editorModal">
+    <div class="modal-box">
+      <div class="topbar">
+        <h2 class="app-title" id="modalLessonTitle">محرر ومترجم لغة C++</h2>
+        <div class="controls">
+          <button class="btn btn-success" onclick="executeCpp()">▶ تشغيل الكود (Run)</button>
+          <button class="btn btn-danger" onclick="closeEditorModal()">✖ إغلاق والعودة للدرس</button>
+        </div>
+      </div>
+      <div class="workspace">
+        <div class="editor-panel">
+          <h3>اكتب الكود هنا (C++ Source Code):</h3>
+          <textarea class="code-editor" id="cppEditor" spellcheck="false"></textarea>
+        </div>
+        <div class="editor-panel">
+          <h3>شاشة المخرجات (Console Output):</h3>
+          <div class="console-output" id="outputConsole">Ready to compile...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js');
+    }
+
+    if (localStorage.getItem('theme') === 'light') {
+      document.body.classList.add('light-mode');
+      document.getElementById('themeBtn').innerText = " وضع ليلي";
+    }
+
+    function toggleTheme() {
+      document.body.classList.toggle('light-mode');
+      const isLight = document.body.classList.contains('light-mode');
+      localStorage.setItem('theme', isLight ? 'light' : 'dark');
+      document.getElementById('themeBtn').innerText = isLight ? " وضع ليلي" : "وضع نهاري";
+    }
+
+    function toggleSidebar() {
+      document.getElementById('sidebar').classList.toggle('hidden');
+    }
+
+    let currentLessonObj = null;
+ function selectSemester(semIndex, tabBtn) {
+      document.querySelectorAll('.sem-tab').forEach(t => t.classList.remove('active'));
+      if (tabBtn) tabBtn.classList.add('active');
+
+      const lessonsList = document.getElementById('lessonsList');
+      lessonsList.innerHTML = '';
+
+      if (!curriculumData || !curriculumData[semIndex]) return;
+
+      curriculumData[semIndex].lessons.forEach((lesson, lIndex) => {
+        const btn = document.createElement('button');
+        btn.className = 'lesson-btn';
+        btn.innerText = lesson.title;
+        btn.onclick = () => loadLesson(semIndex, lIndex, btn);
+        lessonsList.appendChild(btn);
+      });
+
+      // إضافة زر المشروع الشامل في نهاية قائمة دروس كل فصل
+      if (curriculumData[semIndex].capstoneProject) {
+        const capBtn = document.createElement('button');
+        capBtn.className = 'lesson-btn';
+        capBtn.style.borderColor = 'var(--secondary)';
+        capBtn.style.marginTop = '12px';
+        capBtn.innerText = "المشروع الشامل للمحور";
+        capBtn.onclick = () => loadCapstone(semIndex, capBtn);
+        lessonsList.appendChild(capBtn);
+      }
+
+      const firstLessonBtn = lessonsList.querySelector('.lesson-btn');
+      if (firstLessonBtn) loadLesson(semIndex, 0, firstLessonBtn);
+    }
+    function switchPart(partIndex, btn) {
+      document.querySelectorAll('.part-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.part-section').forEach(s => s.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(`part_${partIndex}`).classList.add('active');
+    }
+   function loadLesson(sIndex, lIndex, clickedBtn) {
+      document.querySelectorAll('.lesson-btn').forEach(b => b.classList.remove('active'));
+      if (clickedBtn) clickedBtn.classList.add('active');
+
+      const lesson = curriculumData[sIndex].lessons[lIndex];
+      currentLessonObj = lesson;
+      const criteriaList = lesson.criteria.map(c => `<li>${c}</li>`).join('');
+
+      const qcmHTML = lesson.qcm.map((item, qIdx) => {
+        const optionsHTML = item.options.map((opt, oIdx) => `
+          <label class="qcm-option" id="opt_${qIdx}_${oIdx}">
+            <input type="radio" name="q_${qIdx}" value="${oIdx}"> ${opt}
+          </label>
+        `).join('');
+        return `
+          <div class="qcm-item">
+            <div class="qcm-question">س${qIdx + 1}: ${item.q}</div>
+            ${optionsHTML}
+          </div>
+        `;
+      }).join('');
+
+      const examplesHTML = lesson.examples.map((ex, idx) => `
+        <div style="margin-bottom: 25px; border-bottom: 1px solid var(--border); padding-bottom: 15px;">
+          <h4 style="color: var(--primary); margin-bottom: 10px;">مثال ${idx + 1}: ${ex.title}</h4>
+          <div class="code-grid">
+            <div class="code-box">
+              <h4>Pseudo-code (English)</h4>
+              <pre>${ex.pseudocode}</pre>
+            </div>
+            <div class="code-box">
+              <h4>C++ Implementation</h4>
+              <pre>${ex.cppCode.replace(/</g, "&lt;").replace(/>/g, "&gt;")}</pre>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      const exercisesHTML = lesson.exercises.map((t, idx) => `
+        <div class="task-box">
+          <strong>تمرين ${idx + 1}:</strong> ${t.statement}
+          <details style="margin-top: 10px; background: var(--code-bg); padding: 10px; border-radius: 6px;">
+            <summary style="cursor: pointer; color: var(--secondary); font-weight: bold;">إظهار الحل النموذجي للتمرين ${idx + 1}</summary>
+            <pre style="margin-top: 10px; direction: ltr;">${t.solution.replace(/</g, "&lt;").replace(/>/g, "&gt;")}</pre>
+          </details>
+        </div>
+      `).join('');
+
+      document.getElementById('lessonContainer').innerHTML = `
+        <h2 class="lesson-header-title">${lesson.title}</h2>
+
+        <div class="part-tabs">
+          <button class="part-btn active" onclick="switchPart(1, this)">1. الدرس النظري (الكراس)</button>
+          <button class="part-btn" onclick="switchPart(2, this)">2. الأمثلة والـ C++</button>
+          <button class="part-btn" onclick="switchPart(3, this)">3. اختبار الفهم (QCM)</button>
+          <button class="part-btn" onclick="switchPart(4, this)">4. التمارين والمشروع</button>
+        </div>
+
+        <div id="part_1" class="part-section active">
+          <div class="card">
+            <p><strong>وضعية الانطلاق (المشكلة):</strong> ${lesson.problem}</p>
+            <div class="notebook-box">
+              <h4>ملخص الدرس (يُكتب في كراس المتربص):</h4>
+              ${lesson.notebookSummary}
+            </div>
+            <h3>معايير الأداء والتقويم:</h3>
+            <ul>${criteriaList}</ul>
+          </div>
+        </div>
+
+        <div id="part_2" class="part-section">
+          <div class="card">
+            <h3>أمثلة تطبيقية محلولة (تدرج من البسيط إلى المتوسط)</h3>
+            ${examplesHTML}
+          </div>
+        </div>
+
+        <div id="part_3" class="part-section">
+          <div class="card">
+            <h3>تقويم مكتسبات الدرس (QCM)</h3>
+            ${qcmHTML}
+            <button class="btn btn-primary" onclick="checkQCM()">تصحيح الإجابات</button>
+            <span id="qcmScore" style="margin-right: 15px; font-weight: bold; font-size: 18px;"></span>
+          </div>
+        </div>
+
+        <div id="part_4" class="part-section">
+          <div class="card">
+            <h3>سلسلة التمارين الموجهة والمشروع</h3>
+            ${exercisesHTML}
+
+            <div class="project-box">
+              <strong>مشروع الوحدة:</strong> ${lesson.project.statement}
+              <details style="margin-top: 10px; background: var(--code-bg); padding: 10px; border-radius: 6px;">
+                <summary style="cursor: pointer; color: var(--primary); font-weight: bold;">إظهار الحل النموذجي لمشروع الوحدة</summary>
+                <pre style="margin-top: 10px; direction: ltr;">${lesson.project.solution.replace(/</g, "&lt;").replace(/>/g, "&gt;")}</pre>
+              </details>
+            </div>
+            
+            <button class="btn btn-success" onclick="openEditorModal()">فتح محرر الأكواد بملء الشاشة</button>
+          </div>
+        </div>
+      `;
+
+      if (window.innerWidth <= 900) {
+        document.getElementById('sidebar').classList.add('hidden');
+      }
+    }
+    
+    function loadCapstone(sIndex, clickedBtn) {
+      document.querySelectorAll('.lesson-btn').forEach(b => b.classList.remove('active'));
+      if (clickedBtn) clickedBtn.classList.add('active');
+
+      const cap = curriculumData[sIndex].capstoneProject;
+      currentLessonObj = { title: cap.title, cppCode: cap.solutionCode };
+
+      document.getElementById('lessonContainer').innerHTML = `
+        <h2 class="lesson-header-title">${cap.title}</h2>
+        <div class="card">
+          <h3>الوضعية الإدماجية الشاملة (4 إلى 8 ساعات تطبيق):</h3>
+          <p>${cap.description}</p>
+          <div class="notebook-box">
+            <h4>المطلوب إنجازه (دفتر الشروط):</h4>
+            ${cap.requirements}
+          </div>
+          <button class="btn btn-success" onclick="openEditorModal()">فتح محرر الأكواد للبدء في المشروع</button>
+          <details style="margin-top: 18px; background: var(--code-bg); padding: 14px; border-radius: 8px; border: 1px solid var(--border);">
+            <summary style="cursor: pointer; font-weight: bold; color: var(--secondary);">إظهار الحل النموذجي الكامل للمشروع</summary>
+            <div class="code-box" style="margin-top: 15px; direction: ltr;">
+              <h4>C++ Full Project Solution</h4>
+              <pre>${cap.solutionCode.replace(/</g, "&lt;").replace(/>/g, "&gt;")}</pre>
+            </div>
+          </details>
+        </div>
+      `;
+    }
+function openEditorModal() {
+      if (!currentLessonObj) return;
+      document.getElementById('modalLessonTitle').innerText = "تطبيق عملي: " + currentLessonObj.title;
+      
+      // جلب كود المثال الأول من الدرس أو كود المشروع الشامل
+      const defaultCode = (currentLessonObj.examples && currentLessonObj.examples.length > 0)
+        ? currentLessonObj.examples[0].cppCode
+        : (currentLessonObj.cppCode || "");
+
+      document.getElementById('cppEditor').value = defaultCode;
+      document.getElementById('outputConsole').innerText = "Ready to compile...";
+      document.getElementById('editorModal').classList.add('open');
+    }
+    function closeEditorModal() {
+      document.getElementById('editorModal').classList.remove('open');
+    }
+
+    // مترجم C++ مصغر يعمل بدون إنترنت داخل المتصفح
+    function runOfflineCpp(cppCode) {
+      try {
+        let jsCode = cppCode
+          .replace(/#include\s*<[^>]+>/g, '')
+          .replace(/using\s+namespace\s+std\s*;/g, '')
+          .replace(/int\s+main\s*\(\s*\)\s*\{/, '')
+          .replace(/return\s+0\s*;[\s\S]*\}\s*$/, '');
+
+        // تحويل أنواع البيانات إلى let/const
+        jsCode = jsCode.replace(/\bconst\s+(int|float|double|char|bool|string|long(\s+long)?)\b/g, 'const');
+        jsCode = jsCode.replace(/\b(int|float|double|char|bool|string|long(\s+long)?)\b/g, 'let');
+
+        // تحويل تعليمات cout إلى طباعة في مصفوفة المخرجات
+        let output = [];
+        jsCode = jsCode.replace(/cout\s*<<([\s\S]*?);/g, (match, expr) => {
+          let parts = expr.split('<<').map(p => p.trim()).filter(p => p !== 'endl' && p !== '"\\n"' && p !== "'\\n'");
+          let hasNewline = expr.includes('endl') || expr.includes('\\n');
+          return `__print([${parts.join(', ')}].join(''), ${hasNewline});`;
+        });
+
+        let currentLine = "";
+        const __print = (str, nl) => {
+          currentLine += str;
+          if (nl) {
+            output.push(currentLine);
+            currentLine = "";
+          }
+        };
+
+        const runFn = new Function('__print', jsCode);
+        runFn(__print);
+        if (currentLine) output.push(currentLine);
+
+        return "[وضع بدون إنترنت - Offline Mode]\n" + (output.join('\n') || "Executed successfully (No output).");
+      } catch (e) {
+        return "[وضع بدون إنترنت]: هذا الكود متقدم (يحتوي على مؤشرات أو ملفات أو دوال مركبة).\nيرجى نسخه وتشغيله في برنامج Code::Blocks المثبت على الحاسوب.";
+      }
+    }
+
+    async function executeCpp() {
+      const code = document.getElementById('cppEditor').value;
+      const consoleDiv = document.getElementById('outputConsole');
+      consoleDiv.innerText = "Running...";
+
+      // إذا كان الجهاز غير متصل بالإنترنت مباشرة، شغّل المترجم المحلي فوراً
+      if (!navigator.onLine) {
+        consoleDiv.innerText = runOfflineCpp(code);
+        return;
+      }
+
+      const apiUrl = "https://wandbox.org" + "/api/compile.json";
+      try {
+        const res = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ compiler: 'gcc-head', code: code })
+        });
+        const data = await res.json();
+        consoleDiv.innerText = data.program_output || data.compiler_error || "Executed successfully.";
+      } catch (err) {
+        // في حال تعذر الوصول للخادم، انتقل للمترجم المحلي تلقائياً
+        consoleDiv.innerText = runOfflineCpp(code);
+      }
+    }
+    
+    function checkQCM() {
+      if (!currentLessonObj) return;
+      let score = 0;
+      currentLessonObj.qcm.forEach((item, qIdx) => {
+        const selected = document.querySelector(`input[name="q_${qIdx}"]:checked`);
+        item.options.forEach((_, oIdx) => {
+          const label = document.getElementById(`opt_${qIdx}_${oIdx}`);
+          label.classList.remove('correct', 'wrong');
+          if (oIdx === item.answer) label.classList.add('correct');
+        });
+        if (selected) {
+          const val = parseInt(selected.value);
+          if (val === item.answer) score++;
+          else document.getElementById(`opt_${qIdx}_${val}`).classList.add('wrong');
+        }
+      });
+      document.getElementById('qcmScore').innerText = `النتيجة: ${score} من ${currentLessonObj.qcm.length}`;
+    }
+
+    selectSemester(0, document.querySelector('.sem-tab'));
+  </script>
+</body>
+</html>

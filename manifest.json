@@ -1,0 +1,16 @@
+{
+  "name": "منصة الخوارزميات ولغة C++",
+  "short_name": "خوارزميات C++",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#1e2022",
+  "theme_color": "#d63384",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
